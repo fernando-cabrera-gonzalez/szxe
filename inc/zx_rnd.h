@@ -10,7 +10,8 @@
 
 #include <SDL.h>
 
-#define SCALE                   4
+#define MAX_SCALE               4
+#define TITLE_BAR_HEIGHT        40      // Approximate, to check if the window fits
 #define H_BORDER_WIDTH          48
 #define V_RETRACE_HEIGHT        16
 #define TOP_BORDER_HEIGHT       48

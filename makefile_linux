@@ -4,7 +4,7 @@
 #                         export SDL2_LIB="/usr/lib/x86_64-linux-gnu"
 
 CC 		= gcc
-CFLAGS 	= -g -Iinc -I$(SDL2_INC) -lSDL2main -lSDL2 -lz80emu -L$(SDL2_LIB) -Llib -Wall -Werror
+CFLAGS 	= -g -Iinc -I$(SDL2_INC) -lSDL2main -lSDL2 -lz80emu -lm -L$(SDL2_LIB) -Llib/linux -Wall -Werror
 SOURCES = $(wildcard ./src/*.c)
 
 szxe: ./src/main.c $(SOURCES)

@@ -27,13 +27,27 @@ SDL_Colour getPixelColour(uint8_t isSet, uint8_t colourAttribute, const SDL_Colo
         : palette[((colourAttribute & 0x38) >> 3) + (b * 8)];
 }
 
+// Largest window scale (up to MAX_SCALE) that fits in the desktop
+static int getWindowScale() {
+    SDL_Rect desktop;
+    int scale = MAX_SCALE;
+
+    if (SDL_GetDisplayUsableBounds(0, &desktop) == 0) {
+        while (scale > 1 && (LOGICAL_WIDTH * scale > desktop.w || LOGICAL_HEIGHT * scale + TITLE_BAR_HEIGHT > desktop.h)) {
+            scale--;
+        }
+    }
+    return scale;
+}
+
 int rnd_init() {
     if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_AUDIO | SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
         printf("Error inicializando SDL: %s\n", SDL_GetError());
         return 1;
     }
 
-    window = SDL_CreateWindow("Simple ZX Emulator", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, LOGICAL_WIDTH * SCALE, LOGICAL_HEIGHT * SCALE, SDL_WINDOW_SHOWN);
+    int scale = getWindowScale();
+    window = SDL_CreateWindow("Simple ZX Emulator", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, LOGICAL_WIDTH * scale, LOGICAL_HEIGHT * scale, SDL_WINDOW_SHOWN);
     if (!window) {
         printf("Error creando la ventana: %s\n", SDL_GetError());
         SDL_Quit();

@@ -16,6 +16,8 @@
 #include "zx_rnd.h"
 #include "zx_ula.h"
 
+#define FRAME_T_STATES  69888
+
 void zx_init(char* file) {
     mem_init(MEM_SIZE);
     rnd_init();
@@ -28,19 +30,32 @@ void zx_init(char* file) {
 void zx_update() {
     bool running = true;
     SDL_Event event;
+    bool poll = true;
+    uint32_t cyclesSincePoll = 0;
 
     while (running) {
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) {
-                running = false;
+        // Polling is a (slow) system call on some platforms, so it is done once per frame: right
+        // after the frame wait and before the interrupt routine reads the keyboard
+        if (poll) {
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_QUIT) {
+                    running = false;
+                }
+                key_update(event);
             }
-            key_update(event);
+            cyclesSincePoll = 0;
         }
 
+        uint32_t lastTStates = tStates;
         uint8_t totalCycles = z80_update();
         totalCycles += mem_getContendedCycles();
         ula_update(!z80_isHalted() ? totalCycles : 4);
         bpr_update(!z80_isHalted() ? totalCycles : 4);
+
+        // The ULA resets tStates at the end of each frame. The counter is only a safeguard to keep
+        // the window responsive if the CPU gets stuck in instructions that take no time
+        cyclesSincePoll += totalCycles > 0 ? totalCycles : 1;
+        poll = tStates < lastTStates || cyclesSincePoll >= 2 * FRAME_T_STATES;
     }
 }
 

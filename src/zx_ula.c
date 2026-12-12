@@ -101,7 +101,7 @@ KeyMapping keyMappings[40] = {
 statePtr ulaStatePtr;
 uint16_t ulaCycles = 0, x = 0, y = 0;
 uint32_t tStates = 0, lastTStates = 0;
-uint32_t frame_start_time = 0, frame_Acc_time = 0;
+uint64_t next_frame_time = 0;
 uint8_t *flash_counters = NULL;
 
 uint16_t calculatePixelDataAddress(uint8_t x, uint8_t y) {
@@ -233,26 +233,19 @@ void horizontalRetrace(uint8_t numCycles) {
     }
 }
 
+// Waits until the next frame is due. Deadlines are absolute, so the time SDL_Delay oversleeps
+// in one frame is recovered in the next one and the average speed is exactly 50 frames/s.
 void fix_frame_time() {
-    uint32_t frame_time = SDL_GetTicks() - frame_start_time;
-    if (frame_time < FRAME_TIME_MS) {
-        frame_time = frame_time + frame_Acc_time;
-        
-        if (frame_time > FRAME_TIME_MS) {
-            frame_Acc_time -= FRAME_TIME_MS - (frame_time - frame_Acc_time);
-            frame_time = FRAME_TIME_MS;
-        } else {
-            frame_Acc_time = 0;
-        }
-        
-        SDL_Delay(FRAME_TIME_MS - frame_time);
-    } else if (frame_time > FRAME_TIME_MS) {
-        frame_Acc_time += frame_time - FRAME_TIME_MS;
-        if (frame_Acc_time >= FRAME_TIME_MS) {
-            frame_Acc_time -= FRAME_TIME_MS;
-        }
+    uint64_t freq = SDL_GetPerformanceFrequency();
+    uint64_t frame_ticks = freq * FRAME_TIME_MS / 1000;
+    uint64_t now = SDL_GetPerformanceCounter();
+
+    next_frame_time += frame_ticks;
+    if (now < next_frame_time) {
+        SDL_Delay((uint32_t) ((next_frame_time - now) * 1000 / freq));
+    } else if (now - next_frame_time > 5 * frame_ticks) {
+        next_frame_time = now;      // Too late (e.g. window dragged): do not try to catch up
     }
-    frame_start_time = SDL_GetTicks();
 }
 
 void update_flash_counters() {
@@ -292,7 +285,7 @@ void ula_init() {
     ulaStatePtr = &verticalRetrace;
 
     z80_setInt();
-    frame_start_time = SDL_GetTicks();
+    next_frame_time = SDL_GetPerformanceCounter();
 }
 
 void ula_update(uint8_t numCycles) {
@@ -321,11 +314,7 @@ void ula_writePort(uint16_t address, uint8_t value) {
     ports[address] = value;
     
     if ((address & 0xFF) == 0xFE) {
-        bpr_new_value = (value & 0x10) >> 4;
-        if (bpr_last_value == -1 || bpr_last_value != bpr_new_value) {
-            bpr_generate_pulse();
-            bpr_last_value = bpr_new_value;
-        }
+        bpr_set_level((value & 0x10) >> 4);
     }
 }
 
