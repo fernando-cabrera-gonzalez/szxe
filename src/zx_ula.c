@@ -311,8 +311,7 @@ uint8_t ula_readPort(uint16_t address) {
 }
 
 void ula_writePort(uint16_t address, uint8_t value) {
-    ports[address] = value;
-    
+    // 'ports' only holds the state of the keyboard, so the value is not stored there
     if ((address & 0xFF) == 0xFE) {
         bpr_set_level((value & 0x10) >> 4);
     }

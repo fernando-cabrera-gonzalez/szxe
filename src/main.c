@@ -18,13 +18,17 @@
 
 #define FRAME_T_STATES  69888
 
-void zx_init(char* file) {
+bool zx_init(char* file) {
+    if (rnd_init() != 0) {
+        return false;
+    }
     mem_init(MEM_SIZE);
-    rnd_init();
     Z80InitData z80InitData = {file, memory, &mem_read, &mem_write, &ula_readPort, &ula_writePort, &rnd_update};
     z80_init(&z80InitData);
     ula_init();
     bpr_init();
+
+    return true;
 }
 
 void zx_update() {
@@ -37,6 +41,7 @@ void zx_update() {
         // Polling is a (slow) system call on some platforms, so it is done once per frame: right
         // after the frame wait and before the interrupt routine reads the keyboard
         if (poll) {
+            key_newFrame();
             while (SDL_PollEvent(&event)) {
                 if (event.type == SDL_QUIT) {
                     running = false;
@@ -67,7 +72,9 @@ void zx_dispose() {
 }
 
 int main(int argc, char* argv[]) {
-    zx_init(argv[1]);
+    if (!zx_init(argv[1])) {
+        return 1;
+    }
     zx_update();
     zx_dispose();
 

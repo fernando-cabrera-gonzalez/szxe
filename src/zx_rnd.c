@@ -42,21 +42,21 @@ static int getWindowScale() {
 
 int rnd_init() {
     if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_AUDIO | SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
-        printf("Error inicializando SDL: %s\n", SDL_GetError());
+        printf("Error initializing SDL: %s\n", SDL_GetError());
         return 1;
     }
 
     int scale = getWindowScale();
     window = SDL_CreateWindow("Simple ZX Emulator", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, LOGICAL_WIDTH * scale, LOGICAL_HEIGHT * scale, SDL_WINDOW_SHOWN);
     if (!window) {
-        printf("Error creando la ventana: %s\n", SDL_GetError());
+        printf("Error creating the window: %s\n", SDL_GetError());
         SDL_Quit();
         return 1;
     }
 
     renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     if (!renderer) {
-        printf("Error creando el renderer: %s\n", SDL_GetError());
+        printf("Error creating the renderer: %s\n", SDL_GetError());
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 1;
@@ -64,6 +64,11 @@ int rnd_init() {
     SDL_RenderSetLogicalSize(renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
     texture  = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    if (!texture) {
+        printf("Error creating the texture: %s\n", SDL_GetError());
+        rnd_dispose();
+        return 1;
+    }
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
